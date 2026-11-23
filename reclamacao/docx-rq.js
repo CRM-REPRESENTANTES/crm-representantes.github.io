@@ -152,6 +152,40 @@ function preencher(zip, d){
   });
 }
 
-root.RQDocx = {preencher: preencher, valores: valores, linhasNF: linhasNF};
+/* ---------- Word 97-2003 (.doc) ----------
+   modelo-solicitacao.doc é o mesmo formulário salvo como Word 97-2003, com um espaço reservado (em branco)
+   em cada campo; modelo-solicitacao.doc.json diz onde fica cada um dentro do arquivo.
+   O valor é escrito por cima, com o mesmo número de caracteres (o resto fica em espaços),
+   então o arquivo continua sendo um .doc legítimo, com a formatação intacta. */
+function textoDoc(s){
+  return String(s==null?'':s).replace(/\r\n?/g,'\n').replace(/\n/g,'\u000B')   /* quebra de linha do Word */
+    .replace(/[\u0000-\u0008\u000C-\u001F]/g,'').replace(/\t/g,' ');
+}
+function escreveCampo(bytes, info, valor){
+  var cap=0; info.r.forEach(function(r){ cap+=r[1]; });
+  var s=textoDoc(valor), cortado=s.length>cap;
+  s=s.slice(0,cap); while(s.length<cap) s+=' ';
+  var i=0;
+  info.r.forEach(function(r){
+    for(var j=0;j<r[1];j++,i++){
+      var c=s.charCodeAt(i);
+      if(info.e==='u'){ var o=r[0]+j*2; bytes[o]=c&255; bytes[o+1]=c>>8; }
+      else { bytes[r[0]+j]= c<256? c : 63; }
+    }
+  });
+  return cortado;
+}
+/* bytes: Uint8Array do modelo .doc (será alterado); mapa: JSON das posições. Devolve campos cortados. */
+function preencherDoc(bytes, mapa, d){
+  var v=valores(d), cortados=[];
+  v.DETALHES=String(d.detalhes||'').trim();
+  Object.keys(mapa).forEach(function(k){
+    var val=Object.prototype.hasOwnProperty.call(v,k)? v[k] : '';
+    if(escreveCampo(bytes, mapa[k], val)) cortados.push(k);
+  });
+  return cortados;
+}
+
+root.RQDocx = {preencher: preencher, preencherDoc: preencherDoc, valores: valores, linhasNF: linhasNF};
 if(typeof module!=='undefined' && module.exports) module.exports = root.RQDocx;
 })(typeof window!=='undefined'? window : globalThis);
