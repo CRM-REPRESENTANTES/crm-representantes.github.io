@@ -169,6 +169,7 @@
       <a href="../calculadora/">Calculadora de consumo</a>
       <a href="../tendencias/">Tendências</a>
       <a href="../reclamacao/" aria-current="page">Reclamação de qualidade</a>
+      <a href="../solicitacoes/">Solicitações</a>
       <a href="../romaneios/">Verificador de romaneios</a>
       <a href="../financeiro/">Financeiro</a>
       <a href="../arquivos/">Arquivos</a>
@@ -953,6 +954,8 @@ function baixar(blob,nome){
 
 /* ---------- início ---------- */
 blank(); renderSaved(); initSource();
+/* Vindo de Solicitações (?nf=123456): já abre a nota fiscal. */
+(function(){ var nf=null; try{ nf=new URLSearchParams(location.search).get('nf'); }catch(e){} if(nf&&S.rows.length){ $('qNf').value=nf; loadNF(nf); } })();
 })();
 </script>
 </body>

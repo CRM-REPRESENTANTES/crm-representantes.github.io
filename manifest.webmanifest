@@ -20,6 +20,7 @@
     { "name": "Financeiro", "url": "/financeiro/", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "Verificador de romaneios", "short_name": "Romaneios", "url": "/romaneios/", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
     { "name": "Calculadora de consumo", "short_name": "Calculadora", "url": "/calculadora/", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
-    { "name": "Reclamação de qualidade", "short_name": "Reclamação", "url": "/reclamacao/", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
+    { "name": "Reclamação de qualidade", "short_name": "Reclamação", "url": "/reclamacao/", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Solicitações CRM Capri", "short_name": "Solicitações", "url": "/solicitacoes/", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }] }
   ]
 }
