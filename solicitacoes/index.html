@@ -310,7 +310,7 @@ var TIPOS=[
  {id:'cancnf', t:'Cancelamento de NF', sol:'Cancelamento de NF', cat:'SOLICITAÇÃO', assunto:'Comercial - Cancelamento de Nota Fiscal', det:'nf',
   motivos:['NF emitida com erro','Mercadoria não embarcada','Cliente recusou o faturamento']},
  {id:'outras', t:'Outras solicitações', sol:'', cat:'SOLICITAÇÃO', assunto:'Comercial - Outras Solicitações', det:'outras', motivos:[]},
- {id:'rq', t:'Reclamação de qualidade', sol:'Reclamação de qualidade', cat:'RECLAMAÇÃO', assunto:'Escolha o assunto de qualidade do portal', det:'rq',
+ {id:'rq', t:'Reclamação de qualidade', sol:'Reclamação de qualidade', cat:'SOLICITAÇÃO', assunto:'o assunto de qualidade da lista', det:'rq',
   motivos:['Nuance / variação de cor','Defeito de tecelagem','Largura fora do padrão','Encolhimento fora do padrão','Manchas','Peças abaixo de 80 m']}
 ];
 var TIPO={}; TIPOS.forEach(function(t){ TIPO[t.id]=t; });
@@ -475,7 +475,7 @@ function renderTipos(){
   var box=$('tipos'); box.innerHTML='';
   TIPOS.forEach(function(t){
     var b=document.createElement('button'); b.type='button'; b.className='tipo'; b.setAttribute('aria-pressed',String(S.tipo===t.id));
-    b.innerHTML='<b>'+esc(t.t)+'</b><small>'+esc(t.id==='rq'? 'Categoria RECLAMAÇÃO' : t.assunto.replace('Comercial - ',''))+'</small>';
+    b.innerHTML='<b>'+esc(t.t)+'</b><small>'+esc(t.id==='rq'? 'Qualidade' : t.assunto.replace('Comercial - ',''))+'</small>';
     b.onclick=function(){ S.tipo=t.id; try{ localStorage.setItem('sd_solic_tipo',t.id); }catch(e){} renderTipos(); render(); };
     box.appendChild(b);
   });
