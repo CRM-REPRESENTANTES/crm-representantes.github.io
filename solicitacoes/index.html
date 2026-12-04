@@ -211,13 +211,10 @@
       <div>
         <h2 id="hSrc" style="margin:0">Carteira</h2>
         <div id="srcInfo" class="msg">Procurando a carteira…</div>
-        <div id="titInfo" class="msg"></div>
       </div>
       <div class="row">
         <button class="btn small" id="btnFile" type="button">Carregar carteira .xls</button>
         <input type="file" id="fileInput" accept=".xls,.xlsx,.csv,.htm,.html" hidden>
-        <button class="btn small" id="btnTit" type="button">Carregar títulos .xls</button>
-        <input type="file" id="titInput" accept=".xls,.xlsx,.csv" hidden>
       </div>
     </div>
     <div id="srcMsg" class="msg" aria-live="polite"></div>
@@ -317,7 +314,7 @@ var TIPO={}; TIPOS.forEach(function(t){ TIPO[t.id]=t; });
 
 /* Mesma ordem de colunas que o CRM grava (index.html). */
 var COLS=['Pedido','Emissão','Embarque','Cliente','Cliente Remessa','Pedido Cliente','Cond Pgto','Prazo Medio','Situação','Sit Linha','Motivo Cancel Linha','Notas Fiscais','Datas','Descrição','Quantidade','qtde_faturada','Saldo','Valor Unitário Liquido','Valor Total','CNPJ','Cód. Produto','Ordem de Compra','Grupo Econômico','CNPJ Cliente Remessa'];
-var S={tipo:null, peds:{}, pedList:[], byNf:{}, clients:[], ped:null, itens:[], parcelas:[], tit:null, sug:[], sugIdx:-1, hist:[], key:null};
+var S={tipo:null, peds:{}, pedList:[], byNf:{}, clients:[], ped:null, itens:[], sug:[], sugIdx:-1, hist:[], key:null};
 
 function norm(s){ return String(s==null?'':s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,''); }
 function hkey(s){ return norm(s).replace(/[_\s.]+/g,' ').trim(); }
@@ -436,7 +433,7 @@ function readBuffer(file){
   return new Promise(function(res,rej){ var fr=new FileReader(); fr.onload=function(){ res(fr.result); }; fr.onerror=function(){ rej(fr.error); }; fr.readAsArrayBuffer(file); });
 }
 /* A carteira carregada aqui vira a carteira selecionada da aba (a mesma que o CRM usa). */
-var SEL_SS='sd_carteira_sel', TIT_SS='sd_titulos_sel';
+var SEL_SS='sd_carteira_sel';
 $('btnFile').addEventListener('click',function(){ $('fileInput').click(); });
 $('fileInput').addEventListener('change',function(){
   var file=this.files&&this.files[0]; this.value=''; if(!file) return;
@@ -452,22 +449,10 @@ $('fileInput').addEventListener('change',function(){
     setMsg('srcMsg', m==='colunas'? 'Esse arquivo não parece ser a carteira. Faltam as colunas: '+e.faltam.join(', ')+'.' : m==='vazio'? 'O arquivo não tem linhas.' : m==='lib'? 'Não foi possível carregar o leitor de Excel. Verifique a conexão.' : 'Não foi possível ler o arquivo.','err');
   });
 });
-$('btnTit').addEventListener('click',function(){ $('titInput').click(); });
-$('titInput').addEventListener('change',function(){
-  var file=this.files&&this.files[0]; this.value=''; if(!file) return;
-  function go(){ window.Titulos.ler(file).then(function(v){ S.tit=v; showTit(); setMsg('srcMsg','Títulos carregados.','ok'); if(S.tipo==='prorr') render(); })
-    .catch(function(){ setMsg('srcMsg','Não foi possível ler os títulos. Use o histórico de títulos do sistema (.xls).','err'); }); }
-  if(window.Titulos) go(); else { var s=document.createElement('script'); s.src='../lib/titulos.js'; s.onload=go; s.onerror=function(){ setMsg('srcMsg','Não foi possível abrir o leitor de títulos.','err'); }; document.head.appendChild(s); }
-});
-function showTit(){
-  $('titInfo').textContent= S.tit&&S.tit.rows? 'Títulos: '+S.tit.rows.length+' parcelas ('+((S.tit.meta&&S.tit.meta.arquivo)||'arquivo')+') — usados na prorrogação de duplicata.' : 'Títulos não carregados — na prorrogação, os vencimentos são digitados à mão.';
-}
 function initSource(){
   var v=null; try{ v=JSON.parse(sessionStorage.getItem(SEL_SS)||'null'); }catch(e){ v=null; }
   if(v&&v.linhas&&v.linhas.length) setItens(fromArrays(v.linhas), 'Carteira carregada no CRM ('+((v.meta&&v.meta.arquivo)||'arquivo')+')');
   else $('srcInfo').textContent='Nenhuma carteira carregada. Carregue a carteira (.xls) aqui ou no CRM — sem ela, digite pedido, NF e cliente à mão.';
-  try{ S.tit=JSON.parse(sessionStorage.getItem(TIT_SS)||'null'); }catch(e){ S.tit=null; }
-  showTit();
 }
 
 /* ---------- tipo ---------- */
@@ -570,16 +555,15 @@ function abrirPedido(p, nf){
   setVal('fNf',nfU,!!nfU);
   $('dlNf').innerHTML=P.nfs.map(function(n){ return '<option value="'+n+'">'+(P.nfData[n]? br(P.nfData[n]) : '')+'</option>'; }).join('');
   S.itens=P.itens.map(function(it){ return {it:it, on:P.itens.length===1, novo:''}; });
-  S.parcelas=[];
   render();
 }
 function manual(ped, nf, msg){
-  S.ped=null; S.itens=[]; S.parcelas=[];
+  S.ped=null; S.itens=[];
   setVal('fPedido',ped||'',false); setVal('fNf',nf||'',false); setVal('fCliente','',false); $('dlNf').innerHTML='';
   setMsg('pedMsg',msg,'err'); render(); $('fCliente').focus();
 }
 function setVal(id,v,auto){ var el=$(id); el.value=v==null?'':v; el.classList.toggle('auto',!!auto&&!!v); }
-['fPedido','fNf','fCliente'].forEach(function(id){ $(id).addEventListener('input',function(){ this.classList.remove('auto'); if(id==='fNf'){ S.parcelas=[]; if(S.tipo==='prorr') render(); else gerar(); } else gerar(); }); });
+['fPedido','fNf','fCliente'].forEach(function(id){ $(id).addEventListener('input',function(){ this.classList.remove('auto'); gerar(); }); });
 
 /* ---------- campos que mudam, por tipo ---------- */
 var V={}; /* valores dos campos livres do bloco 3 */
@@ -599,11 +583,6 @@ function tabelaItens(modo){
   });
   return h+'</tbody></table></div><p class="hint" style="margin-top:6px">Marque o(s) artigo(s) da solicitação.</p>';
 }
-function parcelasNF(){
-  var nf=nk($('fNf').value); if(!nf||!S.tit||!S.tit.rows) return [];
-  return S.tit.rows.filter(function(r){ return (nk(r.nf)===nf||nk(r.titulo)===nf)&&!r.pag&&!/cancel/i.test(r.situacao||''); })
-    .sort(function(a,b){ return (a.venc||'').localeCompare(b.venc||''); });
-}
 function render(){
   var t=TIPO[S.tipo];
   if(!t){ $('assunto').innerHTML='<span>Escolha o tipo de solicitação no passo 1.</span>'; $('det').innerHTML=''; gerar(); return; }
@@ -622,22 +601,7 @@ function render(){
   }
   if(t.det==='cond') h+='<div class="grid">'+campo('vDe','Condição digitada',V.vDe!=null&&V.vDe!==''? V.vDe : (P&&P.cond)||'','s6')+campo('vPara','Nova condição',V.vPara,'s6',' placeholder="Ex.: 30/60/90 dias"')+'</div>';
   if(t.det==='data') h+='<div class="grid">'+campo('vDe','Data atual (embarque)',V.vDe!=null&&V.vDe!==''? V.vDe : (P&&br(P.embarque))||'','s6',' placeholder="dd/mm/aaaa"')+campo('vPara','Nova data',V.vPara,'s6',' placeholder="dd/mm/aaaa"')+'</div>';
-  if(t.det==='prorr'){
-    var pa=parcelasNF();
-    if(pa.length){
-      if(!S.parcelas.length) S.parcelas=pa.map(function(r){ return {r:r, on:pa.length===1, novo:''}; });
-      h+='<div class="tablewrap"><table class="itens"><thead><tr><th></th><th>Parcela</th><th>Vencimento atual</th><th class="n">Valor</th><th>Novo vencimento</th></tr></thead><tbody>';
-      S.parcelas.forEach(function(x,i){
-        h+='<tr class="'+(x.on?'':'off')+'"><td><input type="checkbox" data-pon="'+i+'"'+(x.on?' checked':'')+'></td><td>'+esc(x.r.titulo+(x.r.parcela? '/'+x.r.parcela : ''))+'</td><td>'+br(x.r.venc)+'</td><td class="n">'+fRS(x.r.saldo!=null&&x.r.saldo? x.r.saldo : x.r.valor)+'</td>'
-          +'<td><input type="text" data-pnovo="'+i+'" value="'+esc(x.novo)+'" placeholder="dd/mm/aaaa"'+(x.on?'':' disabled')+'></td></tr>';
-      });
-      h+='</tbody></table></div><p class="hint" style="margin-top:6px">Parcelas em aberto da NF, tiradas dos títulos carregados. Marque as que vão ser prorrogadas.</p>';
-    } else {
-      S.parcelas=[];
-      h+='<p class="hint">'+(S.tit&&S.tit.rows? 'Não achei parcela em aberto dessa NF nos títulos carregados — digite abaixo.' : 'Carregue os títulos (.xls) para puxar as parcelas sozinho, ou digite abaixo.')+'</p>'
-        +'<div class="grid">'+campo('vArt','Parcela(s)',V.vArt,'s4',' placeholder="Ex.: 2/3"')+campo('vDe','Vencimento atual',V.vDe,'s4',' placeholder="dd/mm/aaaa"')+campo('vPara','Novo vencimento',V.vPara,'s4',' placeholder="dd/mm/aaaa"')+'</div>';
-    }
-  }
+  if(t.det==='prorr') h+='<div class="grid">'+campo('vArt','Parcela(s)',V.vArt,'s4',' placeholder="Ex.: 2/3"')+campo('vDe','Vencimento atual',V.vDe,'s4',' placeholder="dd/mm/aaaa"')+campo('vPara','Novo vencimento',V.vPara,'s4',' placeholder="dd/mm/aaaa"')+'</div>';
   if(t.det==='outras') h+='<div class="grid">'+campo('vSol','Solicitação (título)',V.vSol,'s12',' placeholder="Ex.: Troca de transportadora"')+'<div class="f s12"><label for="vDesc">O que precisa ser feito</label><textarea id="vDesc" data-v="vDesc">'+esc(V.vDesc||'')+'</textarea></div></div>';
   if(t.det==='rq') h+='<p class="hint" style="margin-top:8px">O texto abaixo é o resumo para o portal. O formulário completo (Word, com fotos) continua no módulo Reclamação de qualidade — botão embaixo.</p>';
   $('det').innerHTML=h;
@@ -652,13 +616,11 @@ $('det').addEventListener('input',function(ev){
   var el=ev.target;
   if(el.dataset.v){ V[el.dataset.v]=el.value; el.classList.remove('auto'); }
   if(el.dataset.novo!=null){ S.itens[+el.dataset.novo].novo=el.value; }
-  if(el.dataset.pnovo!=null){ S.parcelas[+el.dataset.pnovo].novo=el.value; }
   el.classList.remove('falta'); gerar();
 });
 $('det').addEventListener('change',function(ev){
   var el=ev.target;
   if(el.dataset.on!=null){ S.itens[+el.dataset.on].on=el.checked; if(S.tipo==='cancel'&&el.checked&&!V.vTotal) V.vTotal='itens'; render(); }
-  else if(el.dataset.pon!=null){ S.parcelas[+el.dataset.pon].on=el.checked; render(); }
   else if(el.dataset.v){ V[el.dataset.v]=el.value; gerar(); }
 });
 ['fMotivo','fObs'].forEach(function(id){ $(id).addEventListener('input',function(){ this.classList.remove('falta'); gerar(); }); });
@@ -735,25 +697,17 @@ function montar(){
     if(da) L.push('Data atual: '+da); L.push('Nova data: '+dn);
   }
   if(t.det==='prorr'){
-    if(S.parcelas.length){
-      var ps=S.parcelas.filter(function(x){ return x.on; });
-      if(!ps.length) falta.push('parcela');
-      ps.forEach(function(x){
-        var nv=dataBR(x.novo); if(!nv) falta.push('pnovo'+S.parcelas.indexOf(x));
-        L.push('Parcela: '+x.r.titulo+(x.r.parcela? '/'+x.r.parcela : '')+' — Vencimento atual: '+br(x.r.venc)+' — Novo vencimento: '+nv);
-      });
-    } else {
-      var va=dataBR(V.vDe||''), vn=dataBR(V.vPara||'');
-      if(!vn) falta.push('vPara');
-      if(V.vArt) L.push('Parcela(s): '+V.vArt.trim());
-      L.push('Vencimento atual: '+va); L.push('Novo vencimento: '+vn);
-    }
+    var va=dataBR(V.vDe||''), vn=dataBR(V.vPara||'');
+    if(!vn) falta.push('vPara');
+    if(V.vArt) L.push('Parcela(s): '+V.vArt.trim());
+    if(va) L.push('Vencimento atual: '+va);
+    L.push('Novo vencimento: '+vn);
   }
   if(t.det==='outras'){ var ds=(V.vDesc||'').trim(); if(ds) L.push('Descrição: '+ds); }
   var obs=$('fObs').value.trim(); if(obs) L.push('Observação: '+obs);
   return {txt:L.join('\n'), falta:falta, ped:ped, nf:nf, cli:cli, mot:mot, sol:sol};
 }
-var NOMES={fPedido:'nº do pedido', fNf:'nº da NF', fCliente:'cliente', fMotivo:'motivo', vSol:'solicitação', vDe:'valor atual', vPara:'valor novo', artigo:'marcar o artigo', parcela:'marcar a parcela'};
+var NOMES={fPedido:'nº do pedido', fNf:'nº da NF', fCliente:'cliente', fMotivo:'motivo', vSol:'solicitação', vDe:'valor atual', vPara:'valor novo', artigo:'marcar o artigo'};
 function gerar(){
   var r=montar(); $('saida').textContent=r.txt||'Escolha o tipo e o pedido para montar o texto.';
   $('faltaMsg').textContent='';
@@ -765,8 +719,7 @@ function marcarFaltas(f){
   f.forEach(function(k){
     var el=null, m;
     if((m=k.match(/^novo(\d+)$/))){ el=document.querySelector('[data-novo="'+m[1]+'"]'); if(nomes.indexOf('valor novo do artigo')<0) nomes.push('valor novo do artigo'); }
-    else if((m=k.match(/^pnovo(\d+)$/))){ el=document.querySelector('[data-pnovo="'+m[1]+'"]'); if(nomes.indexOf('novo vencimento')<0) nomes.push('novo vencimento'); }
-    else { el=$(k); nomes.push(NOMES[k]||k); }
+    else { el=$(k); var nm=NOMES[k]||k; if(k==='vPara') nm={prorr:'novo vencimento', data:'nova data', cond:'nova condição', preco:'preço correto', qtd:'metragem correta', devol:'metragem devolvida', rq:'metragem reclamada'}[S.tipo]||nm; nomes.push(nm); }
     if(el) el.classList.add('falta');
   });
   $('faltaMsg').textContent='Falta preencher: '+nomes.join(', ')+'.';
@@ -785,7 +738,7 @@ $('btnCopiar').addEventListener('click',function(){
 });
 $('btnLimpar').addEventListener('click',limpar);
 function limpar(){
-  S.ped=null; S.itens=[]; S.parcelas=[]; V={};
+  S.ped=null; S.itens=[]; V={};
   ['q','fPedido','fNf','fCliente','fMotivo','fObs'].forEach(function(id){ setVal(id,'',false); });
   $('chips').innerHTML=''; $('dlNf').innerHTML=''; setMsg('pedMsg','');
   render(); $('q').focus();
